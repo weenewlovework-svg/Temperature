@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>บันทึกอุณหภูมิตู้เย็น</title>
+<meta name="claude:search" content="เว็บแอปบันทึกอุณหภูมิและความชื้นของตู้เย็นรอบเช้าและบ่าย พร้อมกราฟแนวโน้มรายเดือน ตารางข้อมูล และส่งออก CSV คล้าย cold chain temperature log">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--tx:#18212f;--mu:#667085;--bd:#e3e8ef;--pr:#2563eb;--prt:#fff;--ok:#16a34a;--bad:#dc2626;--am:#f59e0b;--gr:#10b981;--inp:#f8fafc;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1520;--card:#182131;--tx:#e8edf5;--mu:#93a0b4;--bd:#2a3649;--pr:#5b8cff;--prt:#0b1220;--inp:#111a28;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1520;--card:#182131;--tx:#e8edf5;--mu:#93a0b4;--bd:#2a3649;--pr:#5b8cff;--prt:#0b1220;--inp:#111a28;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:"Noto Sans Thai",system-ui,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:4px 0 2px}.sub{color:var(--mu);font-size:.9rem;margin:0 0 14px}
+.tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;border:1px solid var(--bd);margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-weight:500;padding:10px 6px;border-radius:10px;cursor:pointer}
+.tabs button.on{background:var(--pr);color:var(--prt)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:.82rem;color:var(--mu);margin-bottom:4px}
+input,select{width:100%;font:inherit;color:var(--tx);background:var(--inp);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+input:focus,select:focus{outline:2px solid var(--pr);border-color:transparent}
+.seg{display:flex;gap:8px}.seg label{flex:1;margin:0;color:var(--tx)}
+.seg input{display:none}.seg span{display:block;text-align:center;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--inp);cursor:pointer;font-weight:500}
+.seg input:checked+span{background:var(--pr);color:var(--prt);border-color:var(--pr)}
+.unit{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px}
+.unit b{display:block;margin-bottom:8px}.unit .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.unit input{font-size:1.25rem;font-weight:700;text-align:center}
+.warn{color:var(--bad);font-size:.8rem;min-height:1.1em;margin-top:4px}
+.btn{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--pr);color:var(--prt);font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer}
+.btn.s{width:auto;margin:0;padding:8px 14px;font-size:.9rem;font-weight:500;background:var(--inp);color:var(--tx);border:1px solid var(--bd)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.kpi{background:var(--inp);border-radius:10px;padding:8px;text-align:center}.kpi b{display:block;font-size:1.1rem}.kpi small{color:var(--mu)}
+.chartbox{position:relative;height:320px;margin-top:12px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.88rem;white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:center}th{color:var(--mu);font-weight:500;position:sticky;top:0;background:var(--card)}td:nth-child(3){text-align:left}
+.bad{color:var(--bad);font-weight:700}.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:1rem}
+.empty{color:var(--mu);text-align:center;padding:24px}.hide{display:none}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🌡️ บันทึกอุณหภูมิและความชื้นตู้เย็น</h1>
+<p class="sub">กรอกรอบเช้า–บ่าย แล้วดูแนวโน้มเป็นกราฟได้ทันที</p>
+<div class="tabs"><button class="on" data-t="f">✏️ บันทึก</button><button data-t="c">📈 กราฟ</button><button data-t="d">📋 ข้อมูล</button></div>
+
+<section id="f">
+<div class="card">
+<div class="row">
+<div><label>วันที่</label><input type="date" id="date"></div>
+<div><label>รอบ</label><div class="seg"><label><input type="radio" name="sh" value="เช้า" checked><span>☀️ เช้า</span></label><label><input type="radio" name="sh" value="บ่าย"><span>🌙 บ่าย</span></label></div></div>
+<div><label>ผู้บันทึก</label><input id="who" placeholder="ชื่อ-นามสกุล"></div>
+</div>
+<div id="units"></div>
+<button class="btn" id="save">บันทึกข้อมูล</button>
+</div>
+</section>
+
+<section id="c" class="hide">
+<div class="card">
+<div class="row">
+<div><label>ตู้เย็น</label><select id="cu"></select></div>
+<div><label>ค่าที่ดู</label><select id="cm"><option value="t">อุณหภูมิ (°C)</option><option value="h">ความชื้น (%)</option></select></div>
+<div><label>เดือน</label><input type="month" id="cmo"></div>
+</div>
+<div class="row" style="margin-top:12px"><div><label>ช่วงปกติต่ำสุด</label><input type="number" id="lo" value="2" step="0.1"></div><div><label>ช่วงปกติสูงสุด</label><input type="number" id="hi" value="8" step="0.1"></div></div>
+<div class="chartbox"><canvas id="ch"></canvas></div>
+<div class="kpis" id="kpi"></div>
+</div>
+</section>
+
+<section id="d" class="hide">
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>รายการบันทึก</b><button class="btn s" id="csv">⬇️ ส่งออก CSV</button></div>
+<div class="tw" style="margin-top:10px;max-height:480px"><table id="tb"></table></div>
+</div>
+</section>
+</div>
+<div class="toast" id="toast">บันทึกแล้ว ✓</div>
+
+<script>
+const UNITS=[{id:"sunyo",n:"ตู้เย็น Sunyo"},{id:"tk30b",n:"TK-30B"},{id:"tk36r",n:"TK-36R"}];
+const KEY="fridge-log-v1";
+let recs=[];
+try{recs=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){recs=[]}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}};
+const $=s=>document.querySelector(s);
+const lo=()=>parseFloat($("#lo").value),hi=()=>parseFloat($("#hi").value);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+$("#date").value=today();$("#cmo").value=today().slice(0,7);
+try{$("#who").value=localStorage.getItem("fridge-who")||""}catch(e){}
+
+$("#units").innerHTML=UNITS.map(u=>`<div class="unit"><b>${u.n}</b><div class="two"><div><label>อุณหภูมิ (°C)</label><input type="number" inputmode="decimal" step="0.1" data-u="${u.id}" data-k="t" placeholder="0.0"></div><div><label>ความชื้น (%)</label><input type="number" inputmode="decimal" step="1" data-u="${u.id}" data-k="h" placeholder="–"></div></div><div class="warn" id="w-${u.id}"></div></div>`).join("");
+$("#cu").innerHTML=UNITS.map(u=>`<option value="${u.id}">${u.n}</option>`).join("");
+
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x==b));
+ ["f","c","d"].forEach(id=>$("#"+id).classList.toggle("hide",id!=b.dataset.t));
+ if(b.dataset.t=="c")draw();if(b.dataset.t=="d")table();
+});
+document.querySelectorAll("[data-k=t]").forEach(i=>i.oninput=()=>{
+ const v=parseFloat(i.value),w=$("#w-"+i.dataset.u);
+ w.textContent=(!isNaN(v)&&(v<lo()||v>hi()))?`⚠️ อยู่นอกช่วง ${lo()}–${hi()} °C`:"";
+});
+function loadExisting(){
+ const sh=document.querySelector("[name=sh]:checked").value,r=recs.find(x=>x.date==$("#date").value&&x.shift==sh);
+ document.querySelectorAll("#units input").forEach(i=>{const v=r&&r.v[i.dataset.u]?r.v[i.dataset.u][i.dataset.k]:"";i.value=v??"";});
+}
+$("#date").onchange=loadExisting;document.querySelectorAll("[name=sh]").forEach(r=>r.onchange=loadExisting);
+
+$("#save").onclick=()=>{
+ const date=$("#date").value,shift=document.querySelector("[name=sh]:checked").value,v={};let any=false;
+ UNITS.forEach(u=>{
+  const t=parseFloat(document.querySelector(`[data-u=${u.id}][data-k=t]`).value),h=parseFloat(document.querySelector(`[data-u=${u.id}][data-k=h]`).value);
+  v[u.id]={t:isNaN(t)?null:t,h:isNaN(h)?null:h};if(!isNaN(t)||!isNaN(h))any=true;
+ });
+ if(!date||!any){alert("กรุณาเลือกวันที่และกรอกค่าอย่างน้อย 1 ช่อง");return}
+ const who=$("#who").value.trim();try{localStorage.setItem("fridge-who",who)}catch(e){}
+ recs=recs.filter(x=>!(x.date==date&&x.shift==shift));
+ recs.push({date,shift,who,v});persist();
+ const t=$("#toast");t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1800);
+ if(shift=="เช้า"){document.querySelector("[name=sh][value=บ่าย]").checked=true}
+ loadExisting();
+};
+const fmt=d=>new Date(d+"T00:00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"2-digit"});
+
+let chart;
+function draw(){
+ const mo=$("#cmo").value;if(!mo)return;
+ const [y,m]=mo.split("-").map(Number),days=new Date(y,m,0).getDate(),k=$("#cm").value,u=$("#cu").value;
+ const labels=[...Array(days)].map((_,i)=>i+1);
+ const ser=s=>labels.map(d=>{const r=recs.find(x=>x.date==`${mo}-${String(d).padStart(2,"0")}`&&x.shift==s);return r&&r.v[u]&&r.v[u][k]!=null?r.v[u][k]:null});
+ const a=ser("เช้า"),b=ser("บ่าย"),cs=getComputedStyle(document.documentElement);
+ const gc=cs.getPropertyValue("--bd").trim(),mu=cs.getPropertyValue("--mu").trim(),bad=cs.getPropertyValue("--bad").trim();
+ const out=v=>k=="t"&&v!=null&&(v<lo()||v>hi());
+ const ds=(name,data,col)=>({label:name,data,borderColor:col,backgroundColor:col,spanGaps:true,tension:.25,borderWidth:2,pointRadius:5,
+  pointBackgroundColor:c=>out(data[c.dataIndex])?bad:col,pointBorderColor:c=>out(data[c.dataIndex])?bad:col,pointStyle:c=>out(data[c.dataIndex])?"rectRot":"circle"});
+ const sets=[ds("เช้า",a,"#f59e0b"),ds("บ่าย",b,"#10b981")];
+ if(k=="t")[lo(),hi()].forEach(v=>sets.push({label:"ช่วงปกติ",data:labels.map(()=>v),borderColor:bad,borderDash:[6,5],borderWidth:1,pointRadius:0}));
+ if(chart)chart.destroy();
+ const un=UNITS.find(x=>x.id==u).n;
+ chart=new Chart($("#ch"),{type:"line",data:{labels,datasets:sets},options:{responsive:true,maintainAspectRatio:false,
+  plugins:{title:{display:true,text:`กราฟแสดง${k=="t"?"อุณหภูมิ":"ความชื้น"} ${un}`,color:cs.getPropertyValue("--tx").trim(),font:{size:15}},
+   legend:{labels:{color:mu,filter:(i,d)=>i.datasetIndex<2||i.datasetIndex==2}}},
+  scales:{x:{title:{display:true,text:"วันที่",color:mu},ticks:{color:mu},grid:{color:gc}},y:{title:{display:true,text:k=="t"?"°C":"%",color:mu},ticks:{color:mu},grid:{color:gc},suggestedMin:k=="t"?lo()-1:30,suggestedMax:k=="t"?hi()+1:90}}}});
+ const all=[...a,...b].filter(v=>v!=null),n=all.length;
+ const avg=n?(all.reduce((p,c)=>p+c,0)/n).toFixed(1):"–",cnt=k=="t"?all.filter(out).length:null;
+ $("#kpi").innerHTML=`<div class="kpi"><b>${n}</b><small>จำนวนค่า</small></div><div class="kpi"><b>${avg}</b><small>เฉลี่ย</small></div><div class="kpi"><b>${n?Math.min(...all):"–"} / ${n?Math.max(...all):"–"}</b><small>ต่ำสุด / สูงสุด</small></div><div class="kpi"><b class="${cnt?"bad":""}">${cnt==null?"–":cnt}</b><small>ครั้งที่นอกช่วง</small></div>`;
+}
+["cu","cm","cmo","lo","hi"].forEach(id=>$("#"+id).onchange=draw);$("#lo").oninput=$("#hi").oninput=draw;
+
+function table(){
+ const rows=[...recs].sort((x,y)=>(y.date+y.shift).localeCompare(x.date+x.shift)).reverse().reverse();
+ if(!rows.length){$("#tb").innerHTML='<tr><td class="empty">ยังไม่มีข้อมูล</td></tr>';return}
+ const hd=UNITS.map(u=>`<th>${u.n}<br>°C</th><th>${u.n}<br>%</th>`).join("");
+ const cell=(r,u,k)=>{const v=r.v[u.id]&&r.v[u.id][k];if(v==null)return"<td>–</td>";return`<td class="${k=="t"&&(v<lo()||v>hi())?"bad":""}">${v}</td>`};
+ $("#tb").innerHTML=`<tr><th>วันที่</th><th>รอบ</th><th>ผู้บันทึก</th>${hd}<th></th></tr>`+rows.map(r=>`<tr><td>${fmt(r.date)}</td><td>${r.shift}</td><td>${r.who||"–"}</td>${UNITS.map(u=>cell(r,u,"t")+cell(r,u,"h")).join("")}<td><button class="x" data-d="${r.date}|${r.shift}" title="ลบ">🗑</button></td></tr>`).join("");
+ document.querySelectorAll(".x").forEach(b=>b.onclick=()=>{if(!confirm("ลบรายการนี้?"))return;const [d,s]=b.dataset.d.split("|");recs=recs.filter(x=>!(x.date==d&&x.shift==s));persist();table()});
+}
+$("#csv").onclick=()=>{
+ const h=["วันที่","รอบ","ผู้บันทึก",...UNITS.flatMap(u=>[u.n+" °C",u.n+" %"])];
+ const L=[...recs].sort((a,b)=>(a.date+a.shift).localeCompare(b.date+b.shift)).map(r=>[r.date,r.shift,r.who||"",...UNITS.flatMap(u=>[r.v[u.id]?.t??"",r.v[u.id]?.h??""])]);
+ const t="\ufeff"+[h,...L].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+ const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(t);a.download="fridge-log.csv";a.click();
+};
+loadExisting();
+</script>
+</body>
+</html>
